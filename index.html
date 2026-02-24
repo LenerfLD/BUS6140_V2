@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>The V2 Capital Efficiency Pivot</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#FFE600',
+                        gradStart: '#FFF56D',
+                        gradEnd: '#FEEB00',
+                        black: '#000000',
+                        white: '#FFFFFF',
+                        accentBlue: '#0094FF',
+                        accentPurple: '#7E2EEF',
+                        accentPink: '#FF2D7A', 
+                        accentGreen: '#8DDE00'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(0,0,0,0.08)',
+                        'card': '0 4px 15px rgba(0,0,0,0.05)',
+                        'inner-light': 'inset 0 2px 4px 0 rgba(0, 0, 0, 0.03)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            background-color: #F8F9FA;
+            color: #000000;
+            overscroll-behavior-y: contain; 
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #FFF56D 0%, #FEEB00 100%);
+        }
+        
+        .highlight-block {
+            background-color: rgba(255, 230, 0, 0.15);
+            border-left: 4px solid #FFE600;
+        }
+        
+        .yellow-highlight {
+            background-color: #FFE600;
+            padding: 0 4px;
+            border-radius: 2px;
+            font-weight: bold;
+        }
+
+        /* Icon styling with yellow accent fill */
+        .icon-accent-wrapper {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .icon-accent-fill {
+            position: absolute;
+            background-color: #FFE600;
+            border-radius: 50%;
+            width: 55%;
+            height: 55%;
+            z-index: 0;
+            transform: translate(15%, 15%);
+        }
+        .icon-accent-wrapper svg {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Action Buttons */
+        .action-btn {
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .action-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+            border-color: #000000;
+        }
+        .action-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        /* Meter Transitions */
+        .meter-fill {
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Animations */
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .pop-in {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Positive/Negative Number Pop animations */
+        .num-pop-up {
+            animation: numPopUp 1s ease-out forwards;
+            color: #4a7500; /* Dark Green */
+        }
+        .num-pop-down {
+            animation: numPopDown 1s ease-out forwards;
+            color: #a6003b; /* Dark Pink/Red */
+        }
+        @keyframes numPopUp {
+            0% { opacity: 0; transform: translateY(10px); }
+            20% { opacity: 1; transform: translateY(-5px); }
+            80% { opacity: 1; transform: translateY(-10px); }
+            100% { opacity: 0; transform: translateY(-15px); }
+        }
+        @keyframes numPopDown {
+            0% { opacity: 0; transform: translateY(-10px); }
+            20% { opacity: 1; transform: translateY(5px); }
+            80% { opacity: 1; transform: translateY(10px); }
+            100% { opacity: 0; transform: translateY(15px); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-primary selection:text-black">
+
+    <!-- Header -->
+    <header class="bg-white py-4 px-6 shadow-sm border-b-2 border-black sticky top-0 z-50">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4 max-w-5xl mx-auto w-full">
+            
+            <div class="flex items-center gap-3 w-full md:w-auto justify-center md:justify-start">
+                <div class="icon-accent-wrapper w-8 h-8">
+                    <div class="icon-accent-fill"></div>
+                    <i data-lucide="building" class="w-8 h-8 text-black"></i>
+                </div>
+                <h1 class="text-lg md:text-xl font-extrabold tracking-tight uppercase hidden sm:block">V2 Operating Model</h1>
+            </div>
+
+            <!-- Global Meters -->
+            <div class="flex w-full md:w-auto items-center gap-4 justify-between md:justify-end" id="meters-container" style="display: none;">
+                
+                <!-- Budget Meter -->
+                <div class="flex flex-col gap-1 w-32 md:w-40 relative" aria-label="Budget Status">
+                    <div class="flex justify-between items-end">
+                        <span class="text-[10px] font-extrabold uppercase tracking-widest text-gray-500 leading-none flex items-center gap-1">
+                            <i data-lucide="banknote" class="w-3 h-3 text-black"></i> Budget
+                        </span>
+                        <span id="budget-text" class="text-sm font-black leading-none">50%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden border border-gray-300">
+                        <div id="budget-bar" class="h-full bg-accentBlue meter-fill" style="width: 50%;" role="progressbar" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                    <!-- Floating pop text -->
+                    <span id="budget-pop" class="absolute -bottom-5 right-0 text-xs font-black opacity-0"></span>
+                </div>
+
+                <!-- Efficiency Meter -->
+                <div class="flex flex-col gap-1 w-32 md:w-40 relative" aria-label="Efficiency Status">
+                    <div class="flex justify-between items-end">
+                        <span class="text-[10px] font-extrabold uppercase tracking-widest text-gray-500 leading-none flex items-center gap-1">
+                            <i data-lucide="zap" class="w-3 h-3 text-black"></i> Efficiency
+                        </span>
+                        <span id="efficiency-text" class="text-sm font-black leading-none">50%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-gray-200 rounded-full overflow-hidden border border-gray-300">
+                        <div id="efficiency-bar" class="h-full bg-primary meter-fill" style="width: 50%;" role="progressbar" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                    <!-- Floating pop text -->
+                    <span id="efficiency-pop" class="absolute -bottom-5 right-0 text-xs font-black opacity-0"></span>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-grow flex items-start justify-center p-4 md:p-8 w-full max-w-4xl mx-auto">
+        
+        <!-- INTRO SCREEN -->
+        <div id="intro-screen" class="w-full bg-white rounded-2xl shadow-soft p-8 md:p-12 text-center border border-gray-200 fade-in mt-4 md:mt-8">
+            <div class="icon-accent-wrapper w-20 h-20 mx-auto mb-6">
+                <div class="icon-accent-fill" style="width: 70%; height: 70%; transform: translate(15%, 15%);"></div>
+                <i data-lucide="briefcase" class="w-20 h-20 text-black"></i>
+            </div>
+            <h2 class="text-3xl md:text-4xl font-extrabold mb-4 text-black">The Executive Restructure</h2>
+            <p class="text-lg text-gray-700 mb-8 font-medium leading-relaxed max-w-2xl mx-auto">
+                You are the <span class="yellow-highlight text-black">CEO</span> of a legacy tech company pivoting to a <span class="font-bold text-black">Capital-Efficient V2 Model</span>. 
+                You will face three critical restructuring decisions. Watch your <span class="font-bold text-accentBlue">Budget</span> and <span class="font-bold text-black bg-primary px-1 rounded">Efficiency</span> meters closely—make strategic choices to maximize both.
+            </p>
+            <button onclick="startGame()" class="gradient-bg border-2 border-black text-black font-bold text-lg py-4 px-10 rounded-xl hover:bg-primary hover:shadow-lg transition-all inline-flex items-center justify-center gap-2 w-full sm:w-auto">
+                Begin Pivot <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- SCENARIO SCREEN -->
+        <div id="game-screen" class="w-full hidden fade-in flex flex-col gap-6">
+            
+            <!-- Progress Counter -->
+            <div class="text-center mb-2">
+                <span class="text-xs font-extrabold text-gray-400 uppercase tracking-widest bg-white px-4 py-1.5 rounded-full border border-gray-200 shadow-sm" id="scenario-counter">Phase 1 of 3</span>
+            </div>
+
+            <!-- Scenario Card -->
+            <div class="bg-white rounded-2xl shadow-soft border border-gray-200 overflow-hidden">
+                <div class="bg-gray-50 border-b border-gray-200 p-6 md:p-8 relative">
+                    <div class="absolute top-0 left-0 w-full h-1.5 gradient-bg"></div>
+                    <h3 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-3 flex items-center gap-2">
+                        <i data-lucide="layout-template" class="w-4 h-4 text-black"></i> Operational Dilemma
+                    </h3>
+                    <div class="highlight-block p-5 md:p-6 rounded-r-lg">
+                        <p id="scenario-text" class="text-lg md:text-xl font-medium text-black leading-relaxed">
+                            <!-- Scenario text injected here -->
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Action Selection -->
+                <div class="p-6 md:p-8">
+                    <h3 class="text-sm font-bold text-gray-500 uppercase tracking-widest mb-4 flex items-center gap-2 px-1">
+                        <i data-lucide="split" class="w-4 h-4 text-black"></i> Select Executive Action
+                    </h3>
+                    
+                    <div id="choices-container" class="flex flex-col gap-4">
+                        <!-- Buttons injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FEEDBACK MODAL (Hidden by default) -->
+        <div id="feedback-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden bg-white/80 backdrop-blur-sm p-4">
+            <div class="bg-white rounded-2xl shadow-2xl border-2 border-black p-6 md:p-8 max-w-lg w-full pop-in text-center relative overflow-hidden">
+                
+                <div id="modal-icon-container" class="mx-auto mb-4 flex justify-center">
+                    <!-- Icon injected here -->
+                </div>
+                
+                <h3 id="modal-title" class="text-2xl font-extrabold mb-2 uppercase tracking-tight"></h3>
+                <p id="modal-feedback-text" class="text-lg font-medium mb-8 leading-relaxed"></p>
+                
+                <!-- Stat impact summary -->
+                <div class="flex justify-center gap-6 mb-8 border-t border-b border-gray-100 py-4">
+                    <div class="flex flex-col items-center">
+                        <span class="text-[10px] font-bold uppercase text-gray-400">Budget Impact</span>
+                        <span id="modal-budget-impact" class="text-xl font-black"></span>
+                    </div>
+                    <div class="w-px bg-gray-200"></div>
+                    <div class="flex flex-col items-center">
+                        <span class="text-[10px] font-bold uppercase text-gray-400">Efficiency Impact</span>
+                        <span id="modal-efficiency-impact" class="text-xl font-black"></span>
+                    </div>
+                </div>
+
+                <button onclick="nextScenario()" class="gradient-bg border-2 border-black text-black font-bold text-lg py-3 px-8 rounded-xl hover:shadow-lg transition-all inline-flex items-center justify-center gap-2 w-full">
+                    Continue <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- COMPLETION SCREEN -->
+        <div id="end-screen" class="w-full max-w-3xl bg-white rounded-2xl shadow-soft p-8 md:p-12 text-center border border-gray-200 hidden fade-in mt-4 md:mt-8">
+            <div class="icon-accent-wrapper w-24 h-24 mx-auto mb-6">
+                <div class="icon-accent-fill" style="width: 70%; height: 70%; transform: translate(15%, 15%);"></div>
+                <i data-lucide="bar-chart-big" class="w-24 h-24 text-black"></i>
+            </div>
+            <h2 class="text-3xl md:text-4xl font-extrabold mb-4 text-black">V2 Transition Complete</h2>
+            
+            <div class="grid grid-cols-2 gap-4 max-w-md mx-auto mb-8 mt-6">
+                <div class="bg-gray-50 border-2 border-gray-200 rounded-xl p-4 shadow-inner-light">
+                    <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Final Budget</p>
+                    <p id="final-budget" class="text-3xl font-black text-accentBlue"></p>
+                </div>
+                <div class="bg-gray-50 border-2 border-gray-200 rounded-xl p-4 shadow-inner-light">
+                    <p class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Final Efficiency</p>
+                    <p id="final-efficiency" class="text-3xl font-black text-[#cca600]"></p>
+                </div>
+            </div>
+
+            <p id="final-message" class="text-lg text-gray-700 mb-8 font-medium leading-relaxed"></p>
+            
+            <button onclick="resetGame()" class="bg-white border-2 border-black text-black font-bold text-lg py-4 px-8 rounded-xl hover:bg-gray-50 transition-all inline-flex items-center justify-center gap-2">
+                <i data-lucide="rotate-ccw" class="w-5 h-5"></i> Re-evaluate Strategy
+            </button>
+        </div>
+
+    </main>
+
+    <script>
+        // Content Data
+        const scenarios = [
+            {
+                context: "Your V1 operations rely on a massive, slow customer service team. You just bought a generative AI tool. How do you restructure?",
+                choices: [
+                    {
+                        text: "Create a separate AI department so the human team isn't disrupted.",
+                        isCorrect: false,
+                        feedback: "Incorrect. Siloing technology creates cross-functional friction. Attempting to protect legacy structures drops overall operational efficiency.",
+                        budgetDelta: -10,
+                        efficiencyDelta: -20
+                    },
+                    {
+                        text: "Eliminate Tier-1 manual support, deploy the AI on the front lines, and retrain your best reps as Escalation Managers.",
+                        isCorrect: true,
+                        feedback: "Correct! This is strong structural logic. Integrating AI directly into the workflow achieves capital efficiency while elevating top talent.",
+                        budgetDelta: +20,
+                        efficiencyDelta: +25
+                    }
+                ]
+            },
+            {
+                context: "Marketing is launching campaigns for new AI features, but Product Development keeps delaying releases without notifying Marketing, wasting valuable ad spend.",
+                choices: [
+                    {
+                        text: "Tell the Chief Marketing Officer to pause spending until receiving an official monthly status email from the Chief Technology Officer.",
+                        isCorrect: false,
+                        feedback: "Incorrect. Relying on slow, high-level executive updates creates bottlenecks and siloes. You are losing speed to market.",
+                        budgetDelta: -15,
+                        efficiencyDelta: -15
+                    },
+                    {
+                        text: "Create a unified 'Growth Pod' combining Product and Marketing leads with shared KPIs and real-time visibility.",
+                        isCorrect: true,
+                        feedback: "Correct! Aligning cross-functional dependencies into a single, accountable 'Pod' eliminates friction and prevents wasted budget.",
+                        budgetDelta: +15,
+                        efficiencyDelta: +20
+                    }
+                ]
+            },
+            {
+                context: "Your V2 model is expanding globally. Regional managers complain they are losing deals because they must wait weeks for HQ approval to adjust pricing to local markets.",
+                choices: [
+                    {
+                        text: "Decentralize decision rights. Give regional managers a predefined pricing 'flex matrix' to act autonomously within set guardrails.",
+                        isCorrect: true,
+                        feedback: "Correct! Pushing decision rights closer to the customer empowers local leaders, increases agility, and drives revenue.",
+                        budgetDelta: +15,
+                        efficiencyDelta: +20
+                    },
+                    {
+                        text: "Maintain strict HQ control over all pricing requests to ensure global brand consistency and protect profit margins.",
+                        isCorrect: false,
+                        feedback: "Incorrect. Centralized bottlenecks kill agility. By the time HQ approves, the customer has already chosen a faster competitor.",
+                        budgetDelta: -10,
+                        efficiencyDelta: -25
+                    }
+                ]
+            }
+        ];
+
+        // State variables
+        let currentIndex = 0;
+        let budget = 50;
+        let efficiency = 50;
+
+        // DOM Elements
+        const introScreen = document.getElementById('intro-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const metersContainer = document.getElementById('meters-container');
+        
+        const scenarioCounter = document.getElementById('scenario-counter');
+        const scenarioText = document.getElementById('scenario-text');
+        const choicesContainer = document.getElementById('choices-container');
+        
+        // Modal Elements
+        const feedbackModal = document.getElementById('feedback-modal');
+        const modalIconContainer = document.getElementById('modal-icon-container');
+        const modalTitle = document.getElementById('modal-title');
+        const modalFeedbackText = document.getElementById('modal-feedback-text');
+        const modalBudgetImpact = document.getElementById('modal-budget-impact');
+        const modalEfficiencyImpact = document.getElementById('modal-efficiency-impact');
+        
+        // Meter Elements
+        const budgetBar = document.getElementById('budget-bar');
+        const budgetText = document.getElementById('budget-text');
+        const budgetPop = document.getElementById('budget-pop');
+        const efficiencyBar = document.getElementById('efficiency-bar');
+        const efficiencyText = document.getElementById('efficiency-text');
+        const efficiencyPop = document.getElementById('efficiency-pop');
+
+        function initUI() {
+            lucide.createIcons();
+        }
+
+        function startGame() {
+            introScreen.classList.add('hidden');
+            metersContainer.style.display = 'flex'; // Show meters
+            gameScreen.classList.remove('hidden');
+            loadScenario();
+        }
+
+        function loadScenario() {
+            const currentScenario = scenarios[currentIndex];
+            
+            scenarioCounter.textContent = `Phase ${currentIndex + 1} of ${scenarios.length}`;
+            scenarioText.textContent = currentScenario.context;
+            
+            // Render Buttons (shuffle to prevent positional guessing)
+            let options = [...currentScenario.choices].sort(() => Math.random() - 0.5);
+            
+            choicesContainer.innerHTML = '';
+            options.forEach((opt) => {
+                const btn = document.createElement('button');
+                btn.className = "action-btn w-full bg-white border-2 border-gray-200 text-black p-5 rounded-xl text-left flex items-start gap-4 group";
+                btn.onclick = () => handleChoice(opt);
+                btn.setAttribute('aria-label', opt.text);
+                
+                btn.innerHTML = `
+                    <div class="w-6 h-6 rounded-full border-2 border-gray-300 flex-shrink-0 mt-0.5 group-hover:border-black flex items-center justify-center transition-colors"></div>
+                    <p class="font-medium text-base md:text-lg leading-snug">${opt.text}</p>
+                `;
+                choicesContainer.appendChild(btn);
+            });
+            
+            lucide.createIcons();
+        }
+
+        function handleChoice(selectedOption) {
+            // Update State (clamp values 0-100)
+            budget = Math.max(0, Math.min(100, budget + selectedOption.budgetDelta));
+            efficiency = Math.max(0, Math.min(100, efficiency + selectedOption.efficiencyDelta));
+
+            // Update Meters UI
+            updateMeterUI(selectedOption.budgetDelta, selectedOption.efficiencyDelta);
+
+            // Populate & Show Modal
+            showFeedbackModal(selectedOption);
+        }
+
+        function updateMeterUI(bDelta, eDelta) {
+            // Update Bars and Text
+            budgetBar.style.width = `${budget}%`;
+            budgetText.textContent = `${budget}%`;
+            
+            efficiencyBar.style.width = `${efficiency}%`;
+            efficiencyText.textContent = `${efficiency}%`;
+
+            // Trigger Pop Animations
+            triggerPop(budgetPop, bDelta);
+            triggerPop(efficiencyPop, eDelta);
+        }
+
+        function triggerPop(element, delta) {
+            // Reset animation
+            element.classList.remove('num-pop-up', 'num-pop-down');
+            void element.offsetWidth; // trigger reflow
+            
+            if (delta > 0) {
+                element.textContent = `+${delta}%`;
+                element.classList.add('num-pop-up');
+            } else if (delta < 0) {
+                element.textContent = `${delta}%`;
+                element.classList.add('num-pop-down');
+            } else {
+                element.textContent = "";
+            }
+        }
+
+        function showFeedbackModal(option) {
+            modalFeedbackText.textContent = option.feedback;
+            
+            // Format stat impacts
+            modalBudgetImpact.textContent = option.budgetDelta > 0 ? `+${option.budgetDelta}%` : `${option.budgetDelta}%`;
+            modalBudgetImpact.className = `text-xl font-black ${option.budgetDelta > 0 ? 'text-[#4a7500]' : 'text-[#a6003b]'}`;
+            
+            modalEfficiencyImpact.textContent = option.efficiencyDelta > 0 ? `+${option.efficiencyDelta}%` : `${option.efficiencyDelta}%`;
+            modalEfficiencyImpact.className = `text-xl font-black ${option.efficiencyDelta > 0 ? 'text-[#4a7500]' : 'text-[#a6003b]'}`;
+
+            if (option.isCorrect) {
+                modalTitle.textContent = "Strategic Success";
+                modalTitle.className = "text-2xl font-extrabold mb-2 uppercase tracking-tight text-[#4a7500]";
+                modalIconContainer.innerHTML = `<div class="w-16 h-16 bg-[#f4fadc] border-2 border-accentGreen rounded-full flex items-center justify-center"><i data-lucide="check-circle-2" class="w-10 h-10 text-accentGreen"></i></div>`;
+            } else {
+                modalTitle.textContent = "Strategic Misstep";
+                modalTitle.className = "text-2xl font-extrabold mb-2 uppercase tracking-tight text-[#a6003b]";
+                modalIconContainer.innerHTML = `<div class="w-16 h-16 bg-[#ffe8f0] border-2 border-accentPink rounded-full flex items-center justify-center"><i data-lucide="alert-triangle" class="w-10 h-10 text-accentPink"></i></div>`;
+            }
+
+            lucide.createIcons();
+            feedbackModal.classList.remove('hidden');
+        }
+
+        function nextScenario() {
+            feedbackModal.classList.add('hidden');
+            currentIndex++;
+            
+            if (currentIndex < scenarios.length) {
+                loadScenario();
+            } else {
+                finishGame();
+            }
+        }
+
+        function finishGame() {
+            gameScreen.classList.add('hidden');
+            metersContainer.style.display = 'none'; // Hide meters
+            endScreen.classList.remove('hidden');
+            
+            document.getElementById('final-budget').textContent = `${budget}%`;
+            document.getElementById('final-efficiency').textContent = `${efficiency}%`;
+            
+            const finalMsg = document.getElementById('final-message');
+            const totalScore = budget + efficiency;
+            
+            if (totalScore >= 180) {
+                finalMsg.textContent = "Exceptional leadership! You successfully dismantled the legacy structures, integrated AI, and empowered your teams. Your company is now highly agile and capital-efficient.";
+            } else if (totalScore >= 120) {
+                finalMsg.textContent = "Solid effort. You made some necessary pivots but struggled slightly with siloing or letting go of legacy control. Continue refining your cross-functional alignment.";
+            } else {
+                finalMsg.textContent = "Your pivot failed. By maintaining bottlenecks and protecting legacy structures, your budget burned and efficiency plummeted. Review the core concepts of Capital Efficiency and try again.";
+            }
+        }
+
+        function resetGame() {
+            currentIndex = 0;
+            budget = 50;
+            efficiency = 50;
+            
+            updateMeterUI(0, 0); // reset visual bars without pops
+            budgetPop.textContent = "";
+            efficiencyPop.textContent = "";
+            
+            endScreen.classList.add('hidden');
+            startGame();
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', initUI);
+    </script>
+</body>
+</html>
